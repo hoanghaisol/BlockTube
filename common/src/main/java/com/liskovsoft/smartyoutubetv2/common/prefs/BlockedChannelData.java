@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class BlockedChannelData implements ProfileChangeListener {
     private static final String BLOCKED_CHANNEL_DATA = "blocked_channel_data";
@@ -40,7 +42,7 @@ public class BlockedChannelData implements ProfileChangeListener {
 
         public Channel(String channelId, String channelName) {
             this.channelId = channelId;
-            this.channelName = channelName;
+            this.channelName = cleanName(channelName);
         }
 
         public static Channel fromString(String specs) {
@@ -59,6 +61,18 @@ public class BlockedChannelData implements ProfileChangeListener {
         public boolean matches(String channelId, String channelName) {
             if (this.channelId != null && channelId != null) {
                 return this.channelId.equals(channelId);
+            }
+
+            return this.channelName != null && channelName != null && this.channelName.equalsIgnoreCase(channelName);
+        }
+
+        /**
+         * BlockTube: id OR name. A card's channel id may differ from the stored one (other id kinds,
+         * metadata resolved from another card), so the name must still hide it.
+         */
+        public boolean matchesIdOrName(String channelId, String channelName) {
+            if (this.channelId != null && this.channelId.equals(channelId)) {
+                return true;
             }
 
             return this.channelName != null && channelName != null && this.channelName.equalsIgnoreCase(channelName);
@@ -123,7 +137,14 @@ public class BlockedChannelData implements ProfileChangeListener {
             return;
         }
 
-        removeMatches(channelId, channelName);
+        // BlockTube: unblock every entry the card matches, else it stays hidden by the other one
+        Iterator<Channel> iterator = mChannels.iterator();
+        String name = cleanName(channelName);
+        while (iterator.hasNext()) {
+            if (iterator.next().matchesIdOrName(channelId, name)) {
+                iterator.remove();
+            }
+        }
 
         persistState();
         notifyListeners();
@@ -137,7 +158,43 @@ public class BlockedChannelData implements ProfileChangeListener {
             return false;
         }
 
-        return findChannel(channelId, channelName) != null;
+        String name = cleanName(channelName);
+        for (Channel channel : mChannels) {
+            if (channel.matchesIdOrName(channelId, name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static final Pattern COLLABORATORS = Pattern.compile("^(.+?)\\s+(?:v\u00e0|and)\\s+\\d+\\s+(?:ng\u01b0\u1eddi kh\u00e1c|more|others?)$", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern INFO_DELIM = Pattern.compile(" +\u00a0 +|\\s*\u2022\\s*");
+
+    /**
+     * BlockTube: names saved before the NBSP fix hold the whole card subtitle ("Silver  \u00a0  787 N  \u00a0  3 weeks ago").
+     * Keep the channel part and the first collaborator only.
+     */
+    static String cleanName(String channelName) {
+        if (channelName == null) {
+            return null;
+        }
+
+        String name = INFO_DELIM.split(channelName, 2)[0].trim();
+        return stripCollaborators(name.isEmpty() ? channelName : name);
+    }
+
+    /**
+     * BlockTube: collaboration videos show "Channel v\u00e0 2 ng\u01b0\u1eddi kh\u00e1c" / "Channel and 2 more". Match the first channel.
+     */
+    static String stripCollaborators(String channelName) {
+        if (channelName == null) {
+            return null;
+        }
+
+        Matcher matcher = COLLABORATORS.matcher(channelName.trim());
+        return matcher.matches() ? matcher.group(1) : channelName;
     }
 
     private Channel findChannel(String channelId, String channelName) {

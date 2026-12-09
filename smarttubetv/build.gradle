@@ -167,6 +167,7 @@ android {
             // BlockTube fork. versionCode = upstream * 100 + patch (see PATCHES.md)
             def filterPatch = 5
             applicationId "io.github.hoanghaisol.blocktube"
+            minSdkVersion 21 // ML Kit language id (language filter) needs Android 5.0+
             versionCode android.defaultConfig.versionCode * 100 + filterPatch
             versionName "${android.defaultConfig.versionName}-filter.${filterPatch}"
             targetSdkVersion project.properties.compileSdkVersion

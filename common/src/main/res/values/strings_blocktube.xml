@@ -46,7 +46,7 @@
     <string name="content_filter_hint_ai_blocked">Channels the AI blocked by itself, newest first. A dot marks the ones you haven\'t seen. Unblocked channels are never blocked again by the AI.</string>
     <string name="content_filter_hint_ai_review">Similar, but below the auto-block level. Press OK to block, ignore or open the channel.</string>
     <string name="content_filter_hint_search_keywords">Searches containing these words show no results. Accents and case are ignored, whole words only.</string>
-    <string name="content_filter_hint_video_keywords">Videos and playlists whose title contains these words are hidden. Accents and case are ignored, whole words only.</string>
+    <string name="content_filter_hint_video_keywords">Hides videos whose title, channel name or row title contains these words. Accents and case are ignored, whole words only.</string>
     <string name="content_filter_blocked_by_ai">Blocked by AI: like %s</string>
     <string name="content_filter_blocked_by_you">Blocked by you</string>
     <string name="content_filter_unblock_action">Unblock</string>
@@ -71,4 +71,24 @@
     <string name="pin_replace">Set a 4-digit PIN (replaces the old password)</string>
     <string name="pin_replace_desc">An old text password is still in use. Replace it with a PIN: one code for all Settings.</string>
     <string name="pin_replace_legacy">Tip: replace the old text password with a 4-digit PIN in Settings → Content filter → PIN and updates</string>
+    <string name="filter_diagnostics">Diagnostic log</string>
+    <string name="filter_diagnostics_desc">Logs every video card and why it was shown or hidden to %1$s. Turns off when the app restarts.</string>
+    <string name="language_filter_category">Languages (%s)</string>
+    <string name="language_filter_hint">Keep only videos whose title is in an allowed language. The language is guessed from the title on the TV; very short or unclear titles are kept.</string>
+    <string name="language_filter_enable">Filter by language</string>
+    <string name="language_filter_enable_desc">Hide videos whose title is in a language that is not allowed</string>
+    <string name="language_filter_allowed">Allowed</string>
+    <string name="language_filter_blocked">Blocked</string>
+    <string name="language_filter_others">Other languages</string>
+    <string name="language_filter_others_desc">Every language not in the list above</string>
+    <string name="content_filter_search">Find channel</string>
+    <string name="content_filter_search_desc">Type part of the channel name, accents optional</string>
+    <string name="content_filter_search_query">Find: %s</string>
+    <string name="content_filter_search_found">%1$d / %2$d channels · click to change</string>
+    <string name="content_filter_search_clear">Clear search</string>
+    <string name="content_filter_sort_az">Sort: A → Z</string>
+    <string name="content_filter_sort_newest">Sort: newest first</string>
+    <string name="content_filter_sort_desc">Click to switch. In an A-Z list press Right / CH+ / Fast forward for the next letter, CH- / Rewind for the previous</string>
+    <string name="content_filter_jump">Jump to letter</string>
+    <string name="content_filter_jump_desc">Pick a letter from the list</string>
 </resources>

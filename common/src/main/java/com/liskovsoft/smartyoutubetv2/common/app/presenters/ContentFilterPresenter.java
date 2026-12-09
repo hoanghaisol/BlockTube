@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.drawable.ColorDrawable;
 import android.util.Pair;
 
 import androidx.appcompat.app.AlertDialog;
@@ -12,18 +13,22 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ContentFilterView;
 import com.liskovsoft.smartyoutubetv2.common.misc.ChannelFilterBridge;
+import com.liskovsoft.smartyoutubetv2.common.misc.FilterDiagnostics;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.KeywordFilterData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.LanguageFilterData;
 import com.liskovsoft.smartyoutubetv2.common.utils.PinHelper;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import io.github.hoanghaisol.blocktube.channelfilter.ChannelFilter;
+import io.github.hoanghaisol.blocktube.channelfilter.keyword.KeywordMatcher;
 import io.github.hoanghaisol.blocktube.channelfilter.store.ChannelStore.Suggestion;
 
 /**
@@ -38,10 +43,14 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
     public static final int SECTION_VIDEO_KEYWORDS = 4;
     public static final int SECTION_AI_SETTINGS = 5;
     public static final int SECTION_PIN = 6;
+    public static final int SECTION_LANGUAGE = 7;
 
     @SuppressLint("StaticFieldLeak")
     private static ContentFilterPresenter sInstance;
     private int mStartSection = SECTION_BLOCKED;
+    /** Search in the channel lists (they can hold over a thousand channels) */
+    private String mQuery;
+    private boolean mSortAz = true;
 
     public static class MenuEntry {
         public final int section;
@@ -64,6 +73,8 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
         /** A channel row (letter icon), not a setting or keyword */
         public final boolean isChannel;
         public final Runnable onClick;
+        /** Set on channel rows of an A-Z sorted list: the letter group ("A".."Z", "#") for fast jumps */
+        public String letter;
 
         Item(String title, String subtitle, String action, boolean unread, Runnable onClick) {
             this(title, subtitle, action, unread, false, onClick);
@@ -99,6 +110,7 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
     public void open(int section) {
         PinHelper.check(getContext(), () -> {
             mStartSection = section;
+            mQuery = null;
             if (getView() != null) {
                 getView().selectSection(section);
             }
@@ -158,6 +170,11 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
         menu.add(new MenuEntry(SECTION_SEARCH_KEYWORDS, str(R.string.content_filter_search_keywords, keywords.getSearchKeywords().size()), false));
         menu.add(new MenuEntry(SECTION_VIDEO_KEYWORDS, str(R.string.content_filter_video_keywords, keywords.getVideoKeywords().size()), false));
 
+        if (LanguageFilterData.isSupported()) {
+            LanguageFilterData languages = LanguageFilterData.instance(getContext());
+            menu.add(new MenuEntry(SECTION_LANGUAGE, str(R.string.language_filter_category, onOff(languages.isEnabled())), false));
+        }
+
         if (filter != null) {
             menu.add(new MenuEntry(SECTION_AI_SETTINGS, str(R.string.similar_channels_category), false));
         }
@@ -179,6 +196,8 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
                 return str(R.string.content_filter_hint_search_keywords);
             case SECTION_VIDEO_KEYWORDS:
                 return str(R.string.content_filter_hint_video_keywords);
+            case SECTION_LANGUAGE:
+                return str(R.string.language_filter_hint);
             default:
                 return null;
         }
@@ -191,11 +210,11 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
     public List<Item> getItems(int section) {
         switch (section) {
             case SECTION_BLOCKED:
-                return getBlockedItems();
+                return withSearch(getBlockedItems());
             case SECTION_AI_BLOCKED:
-                return getAutoBlockedItems();
+                return withSearch(getAutoBlockedItems());
             case SECTION_AI_REVIEW:
-                return getReviewItems();
+                return withSearch(getReviewItems());
             case SECTION_SEARCH_KEYWORDS:
                 KeywordFilterData searchData = KeywordFilterData.instance(getContext());
                 return getKeywordItems(searchData.getSearchKeywords(), searchData::addSearchKeyword, searchData::removeSearchKeyword);
@@ -206,9 +225,118 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
                 return getAiSettingsItems();
             case SECTION_PIN:
                 return getPinItems();
+            case SECTION_LANGUAGE:
+                return getLanguageItems();
             default:
                 return new ArrayList<>();
         }
+    }
+
+    /**
+     * Search, sort and letter-jump rows on top, then the channels whose name contains the query
+     * (accents and case ignored), A-Z or in their original order
+     */
+    private List<Item> withSearch(List<Item> channels) {
+        List<Item> items = new ArrayList<>();
+        boolean hasQuery = mQuery != null && !mQuery.isEmpty();
+        List<Item> found = channels;
+
+        if (hasQuery) {
+            String query = KeywordMatcher.normalize(mQuery).trim();
+            found = new ArrayList<>();
+            for (Item item : channels) {
+                if (item.title != null && KeywordMatcher.normalize(item.title).contains(query)) {
+                    found.add(item);
+                }
+            }
+        }
+
+        items.add(new Item(hasQuery ? str(R.string.content_filter_search_query, mQuery) : str(R.string.content_filter_search),
+                hasQuery ? str(R.string.content_filter_search_found, found.size(), channels.size()) : str(R.string.content_filter_search_desc),
+                null, false, () -> SimpleEditDialog.show(getContext(), str(R.string.content_filter_search), mQuery, newValue -> {
+                    mQuery = newValue != null ? newValue.trim() : null;
+                    update();
+                    return true;
+                })));
+
+        if (hasQuery) {
+            items.add(new Item(str(R.string.content_filter_search_clear), null, null, false, () -> {
+                mQuery = null;
+                update();
+            }));
+        }
+
+        if (mSortAz) {
+            Map<Item, String> keys = new HashMap<>();
+            for (Item item : found) {
+                String key = KeywordMatcher.normalize(item.title != null ? item.title : "").trim();
+                keys.put(item, key);
+                item.letter = letterOf(key);
+            }
+            found = new ArrayList<>(found);
+            Collections.sort(found, (a, b) -> keys.get(a).compareTo(keys.get(b)));
+        }
+
+        items.add(new Item(str(mSortAz ? R.string.content_filter_sort_az : R.string.content_filter_sort_newest),
+                str(R.string.content_filter_sort_desc), null, false, () -> {
+                    mSortAz = !mSortAz;
+                    update();
+                }));
+
+        if (mSortAz && !found.isEmpty()) {
+            int offset = items.size() + 1; // + this row
+            List<Item> groups = found;
+            items.add(new Item(str(R.string.content_filter_jump), str(R.string.content_filter_jump_desc), null, false,
+                    () -> showLetterPicker(groups, offset)));
+        }
+
+        items.addAll(found);
+        return items;
+    }
+
+    /**
+     * The dialog list has no focus highlight on TV: give it one
+     */
+    private static void showList(AlertDialog.Builder builder) {
+        AlertDialog dialog = builder.show();
+        if (dialog.getListView() != null) {
+            // Rows get the opaque dialog background from the theme: draw the highlight over them
+            dialog.getListView().setDrawSelectorOnTop(true);
+            dialog.getListView().setSelector(new ColorDrawable(0x40FFFFFF));
+        }
+    }
+
+    private static String letterOf(String key) {
+        char c = key.isEmpty() ? '#' : Character.toUpperCase(key.charAt(0));
+        return c >= 'A' && c <= 'Z' ? String.valueOf(c) : "#";
+    }
+
+    /**
+     * Letters present in the sorted list with their counts; picking one focuses its first channel
+     */
+    private void showLetterPicker(List<Item> channels, int offset) {
+        List<String> labels = new ArrayList<>();
+        List<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < channels.size(); i++) {
+            String letter = channels.get(i).letter;
+            if (i == 0 || !letter.equals(channels.get(i - 1).letter)) {
+                labels.add(letter);
+                positions.add(offset + i);
+            }
+        }
+        String[] choices = new String[labels.size()];
+        for (int i = 0; i < labels.size(); i++) {
+            int end = i + 1 < positions.size() ? positions.get(i + 1) : offset + channels.size();
+            choices[i] = labels.get(i) + "   (" + (end - positions.get(i)) + ")";
+        }
+
+        showList(new AlertDialog.Builder(getContext(), R.style.BlockTubeDialog)
+                .setTitle(R.string.content_filter_jump)
+                .setItems(choices, (dialog, which) -> {
+                    if (getView() != null) {
+                        getView().focusItem(positions.get(which));
+                    }
+                }));
     }
 
     private List<Item> getBlockedItems() {
@@ -271,7 +399,7 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
                 str(R.string.open_channel)
         };
 
-        new AlertDialog.Builder(getContext(), R.style.AppDialog)
+        showList(new AlertDialog.Builder(getContext(), R.style.BlockTubeDialog)
                 .setTitle(name(suggestion.channelId, suggestion.channelName))
                 .setItems(choices, (dialog, which) -> {
                     if (which == 0) {
@@ -284,8 +412,7 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
                         ChannelPresenter.instance(getContext()).openChannel(suggestion.channelId);
                     }
                     update();
-                })
-                .show();
+                }));
     }
 
     private interface KeywordAction {
@@ -323,7 +450,7 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
                 filter.setEnabled(false);
                 update();
             } else {
-                new AlertDialog.Builder(getContext(), R.style.AppDialog)
+                new AlertDialog.Builder(getContext(), R.style.BlockTubeDialog)
                         .setTitle(str(R.string.similar_channels_confirm_download))
                         .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                             filter.setEnabled(true);
@@ -360,6 +487,38 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
         return items;
     }
 
+    private List<Item> getLanguageItems() {
+        LanguageFilterData data = LanguageFilterData.instance(getContext());
+        List<Item> items = new ArrayList<>();
+
+        items.add(new Item(str(R.string.language_filter_enable), str(R.string.language_filter_enable_desc), onOff(data.isEnabled()), false, () -> {
+            data.setEnabled(!data.isEnabled());
+            update();
+        }));
+
+        if (!data.isEnabled()) {
+            return items;
+        }
+
+        java.util.Locale uiLocale = getContext().getResources().getConfiguration().locale;
+        for (String language : LanguageFilterData.LANGUAGES) {
+            java.util.Locale locale = new java.util.Locale(language);
+            String uiName = locale.getDisplayLanguage(uiLocale);
+            String nativeName = locale.getDisplayLanguage(locale);
+            String title = uiName.isEmpty() ? language : Character.toUpperCase(uiName.charAt(0)) + uiName.substring(1);
+            String subtitle = nativeName.equalsIgnoreCase(uiName) ? null : nativeName;
+            items.add(new Item(title, subtitle,
+                    str(data.isAllowed(language) ? R.string.language_filter_allowed : R.string.language_filter_blocked), false, () -> {
+                data.toggleAllowed(language);
+                update();
+            }));
+        }
+
+        items.add(new Item(str(R.string.language_filter_others), str(R.string.language_filter_others_desc), str(R.string.language_filter_blocked), false, () -> {}));
+
+        return items;
+    }
+
     private List<Item> getPinItems() {
         GeneralData generalData = GeneralData.instance(getContext());
         boolean isSet = PinHelper.isSet(getContext());
@@ -378,6 +537,12 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
                 update();
             }));
         }
+
+        items.add(new Item(str(R.string.filter_diagnostics), str(R.string.filter_diagnostics_desc, FilterDiagnostics.getPath()),
+                onOff(FilterDiagnostics.isEnabled()), false, () -> {
+            FilterDiagnostics.setEnabled(getContext(), !FilterDiagnostics.isEnabled());
+            update();
+        }));
 
         items.add(new Item(str(R.string.check_for_updates), null, null, false,
                 () -> AppUpdatePresenter.instance(getContext()).start(true)));

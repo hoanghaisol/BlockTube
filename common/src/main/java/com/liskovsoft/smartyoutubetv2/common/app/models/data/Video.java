@@ -23,6 +23,7 @@ import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.KeywordFilterData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.LanguageFilterData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
 import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper;
@@ -346,6 +347,8 @@ public final class Video {
 
         if (secondTitle != null) {
             secondTitle = secondTitle.replace(TERTIARY_TEXT_DELIM + " LIVE", ""); // remove special marks
+            // BlockTube: some locales/clients separate parts with NBSP padded by spaces instead of the bullet
+            secondTitle = secondTitle.replaceAll(" +\u00a0 +", TERTIARY_TEXT_DELIM);
             String[] split = secondTitle.split(TERTIARY_TEXT_DELIM);
 
             if (split.length <= 1) {
@@ -912,7 +915,9 @@ public final class Video {
         }
 
         return (!blockedChannelData.isEmpty() && blockedChannelData.containsChannel(video.channelId, video.getAuthor()))
-                || KeywordFilterData.instance(GlobalPreferences.context()).isVideoBlocked(video.getTitle());
+                || KeywordFilterData.instance(GlobalPreferences.context()).isVideoBlocked(video.getTitle())
+                || KeywordFilterData.instance(GlobalPreferences.context()).isVideoBlocked(video.getAuthor())
+                || LanguageFilterData.instance(GlobalPreferences.context()).isVideoBlocked(video.getTitle());
     }
 
     public void markFullyViewed() {

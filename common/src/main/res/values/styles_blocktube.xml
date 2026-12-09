@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BlockTube: AppDialog lists (setItems) take their text color from the Light theme: dark on the dark background -->
+    <style name="BlockTubeDialog" parent="AppDialog">
+        <item name="textColorAlertDialogListItem">@color/dialog_text_color</item>
+        <item name="android:textColorAlertDialogListItem">@color/dialog_text_color</item>
+    </style>
+</resources>

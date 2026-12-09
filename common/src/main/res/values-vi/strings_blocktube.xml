@@ -45,7 +45,7 @@
     <string name="content_filter_hint_ai_blocked">Kênh do AI tự chặn, mới nhất ở trên. Dấu chấm là kênh bạn chưa xem. Kênh đã bỏ chặn sẽ không bị AI chặn lại.</string>
     <string name="content_filter_hint_ai_review">Kênh giống nhưng chưa tới mức tự chặn. Bấm OK để chặn, bỏ qua hoặc mở kênh.</string>
     <string name="content_filter_hint_search_keywords">Tìm kiếm có chứa các từ này sẽ không ra kết quả. Không phân biệt dấu và hoa thường, khớp nguyên từ.</string>
-    <string name="content_filter_hint_video_keywords">Video và playlist có các từ này trong tiêu đề sẽ bị ẩn. Không phân biệt dấu và hoa thường, khớp nguyên từ.</string>
+    <string name="content_filter_hint_video_keywords">Ẩn video khi tiêu đề video, tên kênh hoặc tên hàng chứa các từ này. Không phân biệt dấu và hoa thường, khớp nguyên từ.</string>
     <string name="content_filter_blocked_by_ai">AI chặn: giống %s</string>
     <string name="content_filter_blocked_by_you">Bạn chặn</string>
     <string name="content_filter_unblock_action">Bỏ chặn</string>
@@ -70,4 +70,24 @@
     <string name="pin_replace">Đặt mã PIN 4 số (thay mật khẩu cũ)</string>
     <string name="pin_replace_desc">Đang dùng mật khẩu cũ dạng chữ. Hãy thay bằng mã PIN: một mã duy nhất cho toàn bộ Cài đặt.</string>
     <string name="pin_replace_legacy">Mẹo: thay mật khẩu chữ cũ bằng mã PIN 4 số tại Cài đặt → Chặn nội dung → Mã PIN và cập nhật</string>
+    <string name="filter_diagnostics">Ghi log chẩn đoán</string>
+    <string name="filter_diagnostics_desc">Ghi mọi video và lý do hiện/ẩn vào %1$s. Tự tắt khi khởi động lại app.</string>
+    <string name="language_filter_category">Ngôn ngữ (%s)</string>
+    <string name="language_filter_hint">Chỉ giữ video có tiêu đề bằng các ngôn ngữ được phép. Ngôn ngữ được đoán từ tiêu đề ngay trên TV; tiêu đề quá ngắn hoặc khó đoán thì vẫn hiện.</string>
+    <string name="language_filter_enable">Chặn theo ngôn ngữ</string>
+    <string name="language_filter_enable_desc">Ẩn video có tiêu đề bằng ngôn ngữ không được phép</string>
+    <string name="language_filter_allowed">Cho phép</string>
+    <string name="language_filter_blocked">Chặn</string>
+    <string name="language_filter_others">Các ngôn ngữ khác</string>
+    <string name="language_filter_others_desc">Mọi ngôn ngữ không có trong danh sách trên</string>
+    <string name="content_filter_search">Tìm kênh</string>
+    <string name="content_filter_search_desc">Gõ một phần tên kênh, không cần dấu</string>
+    <string name="content_filter_search_query">Tìm: %s</string>
+    <string name="content_filter_search_found">%1$d / %2$d kênh · bấm để đổi</string>
+    <string name="content_filter_search_clear">Xóa tìm kiếm</string>
+    <string name="content_filter_sort_az">Sắp xếp: A → Z</string>
+    <string name="content_filter_sort_newest">Sắp xếp: mới nhất trước</string>
+    <string name="content_filter_sort_desc">Bấm để đổi. Khi xếp A-Z: bấm Phải / CH+ / Tua tới để sang chữ cái sau, CH- / Tua lại để về chữ cái trước</string>
+    <string name="content_filter_jump">Nhảy tới chữ cái</string>
+    <string name="content_filter_jump_desc">Chọn chữ cái trong danh sách</string>
 </resources>

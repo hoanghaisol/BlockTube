@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ContentFilterPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ContentFilterPresenter.Item;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ContentFilterPresenter.MenuEntry;
@@ -82,7 +83,94 @@ public class ContentFilterActivity extends LeanbackActivity implements ContentFi
             focusMenu(mSection);
             return true;
         }
+        if (event.getAction() == KeyEvent.ACTION_DOWN && mListView.getFocusedChild() != null) {
+            int direction = letterJumpDirection(event.getKeyCode());
+            if (direction != 0) {
+                jumpLetter(mListView.getChildAdapterPosition(mListView.getFocusedChild()), direction);
+                return true;
+            }
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    private static int letterJumpDirection(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_CHANNEL_UP:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case KeyEvent.KEYCODE_PAGE_DOWN:
+                return 1;
+            case KeyEvent.KEYCODE_CHANNEL_DOWN:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+            case KeyEvent.KEYCODE_PAGE_UP:
+                return -1;
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * A-Z sorted channel list: focus the first channel of the next (or previous) letter
+     */
+    private void jumpLetter(int position, int direction) {
+        List<Item> items = mItemAdapter.mItems;
+        if (position < 0 || position >= items.size()) {
+            return;
+        }
+        String letter = items.get(position).letter;
+        int target = -1;
+
+        if (direction > 0) {
+            for (int i = position + 1; i < items.size(); i++) {
+                String other = items.get(i).letter;
+                if (other != null && !other.equals(letter)) {
+                    target = i;
+                    break;
+                }
+            }
+        } else {
+            int groupStart = position;
+            while (letter != null && groupStart > 0 && letter.equals(items.get(groupStart - 1).letter)) {
+                groupStart--;
+            }
+            if (letter != null && groupStart < position) {
+                target = groupStart; // first back to the start of this letter
+            } else {
+                int i = groupStart - 1;
+                while (i >= 0 && items.get(i).letter == null) {
+                    i--;
+                }
+                if (i >= 0) {
+                    String previous = items.get(i).letter;
+                    while (i > 0 && previous.equals(items.get(i - 1).letter)) {
+                        i--;
+                    }
+                    target = i;
+                }
+            }
+        }
+
+        if (target != -1) {
+            focusItem(target);
+            String targetLetter = items.get(target).letter;
+            if (targetLetter != null) {
+                MessageHelpers.showMessage(this, targetLetter);
+            }
+        }
+    }
+
+    @Override
+    public void focusItem(int position) {
+        if (position < 0 || position >= mItemAdapter.getItemCount()) {
+            return;
+        }
+        ((LinearLayoutManager) mListView.getLayoutManager()).scrollToPositionWithOffset(position, 0);
+        mListView.post(() -> {
+            RecyclerView.ViewHolder holder = mListView.findViewHolderForAdapterPosition(position);
+            if (holder != null) {
+                holder.itemView.requestFocus();
+            }
+        });
     }
 
     @Override

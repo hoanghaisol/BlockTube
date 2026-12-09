@@ -10,4 +10,9 @@ public interface ContentFilterView {
     void update();
 
     void selectSection(int section);
+
+    /**
+     * Scroll the list to the row and focus it
+     */
+    void focusItem(int position);
 }

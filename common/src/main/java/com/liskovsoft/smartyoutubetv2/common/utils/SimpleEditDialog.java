@@ -57,8 +57,10 @@ public class SimpleEditDialog {
         if (isPin) {
             editField.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
             editField.setFilters(new InputFilter[] {new InputFilter.LengthFilter(4)});
+            editField.setTransformationMethod(new HiddenPasswordMethod());
         } else if (isPassword) {
             editField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            editField.setTransformationMethod(new HiddenPasswordMethod());
         }
         KeyHelpers.fixShowKeyboard(editField);
 
@@ -124,5 +126,16 @@ public class SimpleEditDialog {
         configDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener((view) -> configDialog.dismiss());
 
         //editField.setNextFocusDownId(configDialog.getButton(AlertDialog.BUTTON_POSITIVE).getId()); // OK button
+    }
+
+    /**
+     * BlockTube: mask every character at once. The system "Show passwords" setting (on by default on TV)
+     * would otherwise show the last typed digit for a moment.
+     */
+    private static class HiddenPasswordMethod extends android.text.method.PasswordTransformationMethod {
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+            // don't reveal the new character
+        }
     }
 }

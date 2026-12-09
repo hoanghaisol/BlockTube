@@ -9,8 +9,10 @@ import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.misc.ChannelFilterBridge;
+import com.liskovsoft.smartyoutubetv2.common.misc.FilterDiagnostics;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.KeywordFilterData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.LanguageFilterData;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -456,7 +458,14 @@ public class VideoGroup {
     }
 
     public void add(int idx, Video video) {
-        if (video == null || video.isEmpty() || isChannelBlocked(video) || isKeywordBlocked(video) || isWatchedSuggestion(video)) {
+        if (video == null || video.isEmpty()) {
+            return;
+        }
+
+        String filtered = isChannelBlocked(video) ? "BLOCKED_CH" : isKeywordBlocked(video) ? "BLOCKED_KW" : isLanguageBlocked(video) ? "BLOCKED_LANG" : isWatchedSuggestion(video) ? "WATCHED" : null;
+        FilterDiagnostics.onCard(this, video, filtered != null ? filtered : "SHOWN");
+
+        if (filtered != null) {
             return;
         }
 
@@ -485,7 +494,21 @@ public class VideoGroup {
      * BlockTube: hide videos whose title contains a blocked keyword
      */
     private boolean isKeywordBlocked(Video video) {
-        return !video.isChapter && KeywordFilterData.instance(GlobalPreferences.context()).isVideoBlocked(video.getTitle());
+        if (video.isChapter) {
+            return false;
+        }
+
+        KeywordFilterData keywords = KeywordFilterData.instance(GlobalPreferences.context());
+        // Also hide the whole row when its title has a blocked keyword (e.g. a "Roblox" shelf on Home)
+        // Channel name too, so a keyword hides e.g. every video of a "Roblox ..." channel
+        return keywords.isVideoBlocked(video.getTitle()) || keywords.isVideoBlocked(video.getAuthor()) || keywords.isVideoBlocked(mTitle);
+    }
+
+    /**
+     * BlockTube: hide videos whose title is confidently in a language that isn't allowed
+     */
+    private boolean isLanguageBlocked(Video video) {
+        return !video.isChapter && LanguageFilterData.instance(GlobalPreferences.context()).isVideoBlocked(video.getTitle());
     }
 
     private boolean isChannelBlocked(Video video) {
