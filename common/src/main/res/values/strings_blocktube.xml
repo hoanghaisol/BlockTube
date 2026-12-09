@@ -71,8 +71,6 @@
     <string name="pin_replace">Set a 4-digit PIN (replaces the old password)</string>
     <string name="pin_replace_desc">An old text password is still in use. Replace it with a PIN: one code for all Settings.</string>
     <string name="pin_replace_legacy">Tip: replace the old text password with a 4-digit PIN in Settings → Content filter → PIN and updates</string>
-    <string name="filter_diagnostics">Diagnostic log</string>
-    <string name="filter_diagnostics_desc">Logs every video card and why it was shown or hidden to %1$s. Turns off when the app restarts.</string>
     <string name="language_filter_category">Languages (%s)</string>
     <string name="language_filter_hint">Keep only videos whose title is in an allowed language. The language is guessed from the title on the TV; very short or unclear titles are kept.</string>
     <string name="language_filter_enable">Filter by language</string>

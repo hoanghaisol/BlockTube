@@ -165,7 +165,7 @@ android {
         }
         ststable {
             // BlockTube fork. versionCode = upstream * 100 + patch (see PATCHES.md)
-            def filterPatch = 5
+            def filterPatch = 6
             applicationId "io.github.hoanghaisol.blocktube"
             minSdkVersion 21 // ML Kit language id (language filter) needs Android 5.0+
             versionCode android.defaultConfig.versionCode * 100 + filterPatch

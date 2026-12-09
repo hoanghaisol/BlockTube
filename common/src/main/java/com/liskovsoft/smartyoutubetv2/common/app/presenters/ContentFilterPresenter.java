@@ -13,7 +13,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ContentFilterView;
 import com.liskovsoft.smartyoutubetv2.common.misc.ChannelFilterBridge;
-import com.liskovsoft.smartyoutubetv2.common.misc.FilterDiagnostics;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.KeywordFilterData;
@@ -537,12 +536,6 @@ public class ContentFilterPresenter extends BasePresenter<ContentFilterView> {
                 update();
             }));
         }
-
-        items.add(new Item(str(R.string.filter_diagnostics), str(R.string.filter_diagnostics_desc, FilterDiagnostics.getPath()),
-                onOff(FilterDiagnostics.isEnabled()), false, () -> {
-            FilterDiagnostics.setEnabled(getContext(), !FilterDiagnostics.isEnabled());
-            update();
-        }));
 
         items.add(new Item(str(R.string.check_for_updates), null, null, false,
                 () -> AppUpdatePresenter.instance(getContext()).start(true)));

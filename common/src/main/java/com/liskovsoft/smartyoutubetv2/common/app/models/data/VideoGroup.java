@@ -9,7 +9,6 @@ import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.misc.ChannelFilterBridge;
-import com.liskovsoft.smartyoutubetv2.common.misc.FilterDiagnostics;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.KeywordFilterData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LanguageFilterData;
@@ -458,14 +457,7 @@ public class VideoGroup {
     }
 
     public void add(int idx, Video video) {
-        if (video == null || video.isEmpty()) {
-            return;
-        }
-
-        String filtered = isChannelBlocked(video) ? "BLOCKED_CH" : isKeywordBlocked(video) ? "BLOCKED_KW" : isLanguageBlocked(video) ? "BLOCKED_LANG" : isWatchedSuggestion(video) ? "WATCHED" : null;
-        FilterDiagnostics.onCard(this, video, filtered != null ? filtered : "SHOWN");
-
-        if (filtered != null) {
+        if (video == null || video.isEmpty() || isChannelBlocked(video) || isKeywordBlocked(video) || isLanguageBlocked(video) || isWatchedSuggestion(video)) {
             return;
         }
 

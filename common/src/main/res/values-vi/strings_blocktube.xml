@@ -70,8 +70,6 @@
     <string name="pin_replace">Đặt mã PIN 4 số (thay mật khẩu cũ)</string>
     <string name="pin_replace_desc">Đang dùng mật khẩu cũ dạng chữ. Hãy thay bằng mã PIN: một mã duy nhất cho toàn bộ Cài đặt.</string>
     <string name="pin_replace_legacy">Mẹo: thay mật khẩu chữ cũ bằng mã PIN 4 số tại Cài đặt → Chặn nội dung → Mã PIN và cập nhật</string>
-    <string name="filter_diagnostics">Ghi log chẩn đoán</string>
-    <string name="filter_diagnostics_desc">Ghi mọi video và lý do hiện/ẩn vào %1$s. Tự tắt khi khởi động lại app.</string>
     <string name="language_filter_category">Ngôn ngữ (%s)</string>
     <string name="language_filter_hint">Chỉ giữ video có tiêu đề bằng các ngôn ngữ được phép. Ngôn ngữ được đoán từ tiêu đề ngay trên TV; tiêu đề quá ngắn hoặc khó đoán thì vẫn hiện.</string>
     <string name="language_filter_enable">Chặn theo ngôn ngữ</string>
